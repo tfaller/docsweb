@@ -177,7 +177,7 @@ func TestGenerate_HistoricVersionJSON(t *testing.T) {
 	assert.Equal(t, oldFull, old.CommitHash)
 	require.NotNil(t, old.CommitTime)
 	assert.True(t, oldCommitTime.Equal(*old.CommitTime))
-	// Historic pages have no "used by" data of their own.
+	// "used by" is per version: nothing in this fixture's History carries any.
 	assert.Empty(t, old.UsedBy)
 	// Same shared versions.json as the current page.
 	assert.Equal(t, "app/versions.json", old.VersionsURL)

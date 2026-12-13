@@ -113,6 +113,20 @@ type UsedByRef struct {
 	Use  model.TargetRef
 }
 
+// ForVersion returns the entries whose Use references exactly version v of
+// the target they were computed for: "Used by" is shown per version, so a
+// page only lists dependants of the version it documents, not of every
+// version the target ever had.
+func ForVersion(refs []UsedByRef, v model.Version) []UsedByRef {
+	var out []UsedByRef
+	for _, r := range refs {
+		if r.Use.Version == v {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
 // ComputeUsedBy inverts every target's @uses list into a "who depends on me"
 // index keyed by the referenced target's Key(), sorted deterministically by
 // dependant. Per README.md's "Usage graph" section @uses already implies its

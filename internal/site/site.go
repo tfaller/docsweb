@@ -286,8 +286,7 @@ type targetPageData struct {
 	Uses        []useRef
 	UsedBy      []usedByRef
 	// IsHistoric is true for a past-version page (build.RenderedTarget.
-	// History), which has no "used by" data of its own - internal/check
-	// only ever computes reverse @uses edges for the current registry.
+	// History). UsedBy is always scoped to the page's own version.
 	IsHistoric bool
 	Versions   []versionRow
 	Changelog  []changelogItem
@@ -306,7 +305,7 @@ func writeTargetPage(outDir string, rt *build.RenderedTarget) error {
 
 	for _, h := range rt.History {
 		hurl := build.HistoricTargetURL(h.Target.Ref())
-		hdata := buildTargetPageData(h.Target, h.SummaryHTML, h.DocHTML, h.ChangelogHTML, h.Author, h.CommitHash, h.CommitTime, h.Uses, nil, rt.Versions, hurl, true)
+		hdata := buildTargetPageData(h.Target, h.SummaryHTML, h.DocHTML, h.ChangelogHTML, h.Author, h.CommitHash, h.CommitTime, h.Uses, h.UsedBy, rt.Versions, hurl, true)
 		if err := renderPage(outDir, hurl, fmt.Sprintf("%s %s", hdata.DisplayName, hdata.Version), targetTmpl, hdata); err != nil {
 			return err
 		}

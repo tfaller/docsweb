@@ -39,15 +39,12 @@ func TestRunFullIntegration(t *testing.T) {
 	require.Len(t, helper.ChangelogHTML, 1)
 	assert.Equal(t, []model.Audience{"dev"}, helper.ChangelogHTML[0].Audiences)
 
-	// "integration.app" @uses "lib.helper" -> the reverse edge shows up on
-	// helper's UsedBy, and app itself has no dependants.
-	// It also @links helper@v1.2.0 in its doc, which counts as a dependency
-	// too (listed after the explicit @uses).
-	require.Len(t, helper.UsedBy, 2)
+	// "integration.app" @uses "lib.helper@v1.0.0" but @links helper@v1.2.0,
+	// its current version: UsedBy is per version, so only the @link shows
+	// on helper's current page (the @uses belongs to the v1.0.0 page).
+	require.Len(t, helper.UsedBy, 1)
 	assert.Equal(t, "integration.app", helper.UsedBy[0].User.Key())
-	assert.Equal(t, model.Version{Major: 1, Minor: 0, Patch: 0}, helper.UsedBy[0].Use.Version)
-	assert.Equal(t, "integration.app", helper.UsedBy[1].User.Key())
-	assert.Equal(t, model.Version{Major: 1, Minor: 2, Patch: 0}, helper.UsedBy[1].Use.Version)
+	assert.Equal(t, model.Version{Major: 1, Minor: 2, Patch: 0}, helper.UsedBy[0].Use.Version)
 	require.Len(t, app.Uses, 2)
 	assert.Equal(t, "lib.helper@v1.2.0", app.Uses[1].Label)
 	assert.Empty(t, app.UsedBy)
@@ -173,7 +170,7 @@ func TestRunFullIntegrationWithRemoteScope(t *testing.T) {
 	// the root scope's own directory was never committed to any repo here.
 	assert.Equal(t, "Bob <bob@example.com>", helper.Author)
 
-	require.Len(t, helper.UsedBy, 2) // @uses + @link
+	require.Len(t, helper.UsedBy, 1) // only the @link to the current v1.2.0
 	assert.Equal(t, "integration.app", helper.UsedBy[0].User.Key())
 
 	require.Len(t, result.Issues, 1)

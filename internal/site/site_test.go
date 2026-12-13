@@ -156,6 +156,11 @@ func TestGenerate_HistoricVersionPages(t *testing.T) {
 						Author:     "Alice <alice@example.com>",
 						CommitHash: "def5678",
 						CommitTime: oldCommitTime,
+						// "Used by" is per version: this dependant references v1.0.0.
+						UsedBy: []check.UsedByRef{{
+							User: model.TargetRef{Name: "consumer", Version: v("v3.0.0")},
+							Use:  model.TargetRef{Name: "app", Version: v("v1.0.0")},
+						}},
 					},
 				},
 			},
@@ -185,7 +190,9 @@ func TestGenerate_HistoricVersionPages(t *testing.T) {
 	assert.Contains(t, old, "Old documentation.")
 	assert.Contains(t, old, "viewing an old version")
 	assert.Contains(t, old, "Last bumped by Alice &lt;alice@example.com&gt;")
-	assert.Contains(t, old, "Not tracked for past versions.")
+	assert.Contains(t, old, "consumer@v3.0.0")
+	assert.NotContains(t, old, "No dependants.")
+	assert.Contains(t, current, "No dependants.")
 	// Old page's version list: the current version links back up, itself
 	// shown as plain text.
 	assert.Contains(t, old, `<a href="../app.html">v2.0.0 (current)</a>`)

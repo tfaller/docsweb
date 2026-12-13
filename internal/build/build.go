@@ -141,8 +141,9 @@ type RenderedTarget struct {
 	SummaryHTML   string
 	DocHTML       string
 	ChangelogHTML []ChangelogHTML
-	// UsedBy lists every other target whose @uses references this one -
-	// the reverse of Target.Uses. See check.ComputeUsedBy.
+	// UsedBy lists every other target whose @uses/@link references exactly
+	// this (current) version - the reverse of the dependencies. Per version:
+	// see check.ForVersion and HistoricVersion.UsedBy.
 	UsedBy []check.UsedByRef
 	// Author is who last bumped this target's version, per git blame
 	// against HEAD's committed content (see internal/vcs): "Name <email>",
@@ -219,6 +220,9 @@ type HistoricVersion struct {
 	// Uses is this version's own Target.Uses, resolved the same way as
 	// RenderedTarget.Uses.
 	Uses []UseLink
+	// UsedBy lists the targets whose references point at exactly this
+	// version, like RenderedTarget.UsedBy does for the current one.
+	UsedBy []check.UsedByRef
 }
 
 // Result is everything internal/site needs to render the static output.
@@ -324,7 +328,7 @@ func Run(opts Options) (*Result, error) {
 		targetURL := TargetURL(t.Ref())
 		rt := RenderedTarget{
 			Target:   t,
-			UsedBy:   chk.UsedBy[t.Key()],
+			UsedBy:   check.ForVersion(chk.UsedBy[t.Key()], t.Version),
 			Uses:     resolveUses(check.Dependencies(t), versionsByKey, targetURL),
 			Versions: versionLinks(versions),
 		}
@@ -377,7 +381,7 @@ func Run(opts Options) (*Result, error) {
 		}
 
 		for _, v := range versions[1:] {
-			rt.History = append(rt.History, renderHistoricVersion(v, versionsByKey))
+			rt.History = append(rt.History, renderHistoricVersion(v, versionsByKey, chk.UsedBy[t.Key()]))
 		}
 
 		rendered = append(rendered, rt)
@@ -501,8 +505,12 @@ func commitMeta(c *vcs.Commit) (hash string, when time.Time) {
 // repository backed the scope this version was discovered in, in which case
 // v.commit is also always nil (history.Walk never ran against it) and
 // Author is simply left empty.
-func renderHistoricVersion(v versionEntry, versionsByKey map[string][]versionEntry) HistoricVersion {
-	hv := HistoricVersion{Target: v.target, Uses: resolveUses(check.Dependencies(v.target), versionsByKey, v.url)}
+func renderHistoricVersion(v versionEntry, versionsByKey map[string][]versionEntry, usedBy []check.UsedByRef) HistoricVersion {
+	hv := HistoricVersion{
+		Target: v.target,
+		Uses:   resolveUses(check.Dependencies(v.target), versionsByKey, v.url),
+		UsedBy: check.ForVersion(usedBy, v.target.Version),
+	}
 	hv.CommitHash, hv.CommitTime = commitMeta(v.commit)
 	if v.repo != nil && v.commit != nil {
 		hv.Author = blameAuthorAt(v.repo, v.commit, v.path, v.target)

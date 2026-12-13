@@ -180,10 +180,7 @@ func writeTargetJSON(outDir string, rt *build.RenderedTarget) error {
 
 	for _, h := range rt.History {
 		hHTMLURL := build.HistoricTargetURL(h.Target.Ref())
-		// Historic pages carry no "used by" data of their own - see
-		// targetPageData.IsHistoric - so htmlPageURL is unused (no usedBy
-		// entries to resolve relative to it).
-		hdata := buildTargetJSON(h.Target, h.SummaryHTML, h.DocHTML, h.ChangelogHTML, h.Author, h.CommitHash, h.CommitTime, h.Uses, nil, "", versionsURL, true)
+		hdata := buildTargetJSON(h.Target, h.SummaryHTML, h.DocHTML, h.ChangelogHTML, h.Author, h.CommitHash, h.CommitTime, h.Uses, h.UsedBy, hHTMLURL, versionsURL, true)
 		if err := writeJSONFile(outDir, jsonURL(hHTMLURL), hdata); err != nil {
 			return err
 		}

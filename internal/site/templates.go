@@ -134,11 +134,10 @@ var targetTmpl = template.Must(template.New("target").Parse(`
 
 <section class="used-by">
 <h2>Used by</h2>
-{{if .IsHistoric}}<p><em>Not tracked for past versions.</em></p>
-{{else}}{{if .UsedBy}}<ul class="plain">
+{{if .UsedBy}}<ul class="plain">
 {{range .UsedBy}}<li><a href="{{.URL}}">{{.Label}}</a></li>
 {{end}}</ul>
-{{else}}<p><em>No dependants.</em></p>{{end}}{{end}}
+{{else}}<p><em>No dependants.</em></p>{{end}}
 </section>
 
 <section class="changelog">

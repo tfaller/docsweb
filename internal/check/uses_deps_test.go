@@ -31,3 +31,21 @@ func TestDependencies(t *testing.T) {
 func TestDependenciesNone(t *testing.T) {
 	assert.Empty(t, Dependencies(&model.Target{Name: "x"}))
 }
+
+func TestForVersion(t *testing.T) {
+	ref := func(user string, minor int) UsedByRef {
+		return UsedByRef{
+			User: model.TargetRef{Name: user, Version: model.Version{Major: 1}},
+			Use:  model.TargetRef{Name: "lib", Version: model.Version{Major: 1, Minor: minor}},
+		}
+	}
+	all := []UsedByRef{ref("a", 0), ref("b", 1), ref("c", 0), ref("d", 2)}
+
+	got := ForVersion(all, model.Version{Major: 1})
+	require.Len(t, got, 2)
+	assert.Equal(t, "a", got[0].User.Name)
+	assert.Equal(t, "c", got[1].User.Name)
+
+	assert.Empty(t, ForVersion(all, model.Version{Major: 9}))
+	assert.Empty(t, ForVersion(nil, model.Version{Major: 1}))
+}
