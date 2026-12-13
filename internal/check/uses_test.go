@@ -76,3 +76,31 @@ func TestComputeUsedByInvertsUses(t *testing.T) {
 	// A target nobody depends on has no entry at all.
 	assert.Empty(t, usedBy["consumerMajor"])
 }
+
+func TestResolveUsesClassifiesOutdatedLinks(t *testing.T) {
+	reg := collect.NewRegistry()
+	require.NoError(t, reg.AddScope(collect.Options{Root: os.DirFS("testdata/resolve_links")}))
+
+	issues, err := ResolveUses(reg)
+	require.NoError(t, err, "a dangling @link is checkLinks' job, not ResolveUses'")
+	require.Len(t, issues, 2)
+
+	byUser := map[string]UsageIssue{}
+	for _, i := range issues {
+		byUser[i.User.Key()] = i
+	}
+
+	major, ok := byUser["linkMajor"]
+	require.True(t, ok)
+	assert.Equal(t, model.DiffMajor, major.Kind)
+	assert.Equal(t, model.Version{Major: 2, Minor: 1, Patch: 5}, major.Current)
+
+	minor, ok := byUser["linkMinor"]
+	require.True(t, ok)
+	assert.Equal(t, model.DiffMinor, minor.Kind)
+
+	for _, key := range []string{"linkPatch", "linkCurrent", "linkDangling"} {
+		_, has := byUser[key]
+		assert.False(t, has, "%s must not be reported", key)
+	}
+}

@@ -9,12 +9,13 @@ import (
 	"github.com/tfaller/docsweb/internal/model"
 )
 
-// UsageIssue is one @uses reference whose referenced version is behind the
+// UsageIssue is one @uses or @link reference whose referenced version is behind the
 // referenced target's current version, per README.md's "Pipeline" section:
 // major differences are breaking ("outdated"), minor are informational.
 // Patch-only differences are ignored entirely and never produce an issue.
 type UsageIssue struct {
-	// User is the target that declared the @uses reference.
+	// User is the target that declared the @uses reference or contains the
+	// @link.
 	User *model.Target
 	// Use is the reference as written (the old version).
 	Use model.TargetRef
@@ -41,16 +42,25 @@ func checkUses(ctx *context) error {
 // ResolveUses validates that every target's @uses references an existing
 // target in the registry (a hard error otherwise, per README.md's "check
 // that all @link and @uses land at an existing target"), and returns every
-// major/minor outdated usage, sorted deterministically by user then
+// major/minor outdated usage - both @uses and @link references (see
+// Dependencies); a dangling @link is left to checkLinks to report - sorted deterministically by user then
 // referenced target.
 func ResolveUses(reg *collect.Registry) ([]UsageIssue, error) {
 	var issues []UsageIssue
 
 	for _, t := range reg.Targets() {
-		for _, use := range t.Uses {
+		explicit := make(map[string]bool, len(t.Uses))
+		for _, u := range t.Uses {
+			explicit[u.String()] = true
+		}
+		for _, use := range Dependencies(t) {
 			referenced, ok := reg.Get(use.Key())
 			if !ok {
-				return nil, fmt.Errorf("%s: @uses %s: target does not exist", t.Key(), use)
+				if explicit[use.String()] {
+					return nil, fmt.Errorf("%s: @uses %s: target does not exist", t.Key(), use)
+				}
+				// A dangling @link is reported by checkLinks.
+				continue
 			}
 
 			kind := model.Diff(use.Version, referenced.Version)
@@ -85,7 +95,7 @@ func ResolveUses(reg *collect.Registry) ([]UsageIssue, error) {
 // every other target it @links to from its Markdown (summary, doc,
 // changelog), first occurrence wins. A reference is deduplicated by its
 // exact ref (target + version); links to t itself (e.g. an in-page anchor
-// link) are not dependencies. Only @uses participates in outdated-version
+// link) are not dependencies. Both kinds participate in outdated-version
 // checks (see ResolveUses).
 func Dependencies(t *model.Target) []model.TargetRef {
 	deps := append([]model.TargetRef(nil), t.Uses...)
