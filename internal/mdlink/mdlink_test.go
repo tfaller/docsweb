@@ -195,3 +195,17 @@ func TestRenderMalformedTableStaysParagraph(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotContains(t, html, "<table>")
 }
+
+func TestCollectLinks(t *testing.T) {
+	md := "See [a](@link:lib.helper@v1.2.0#usage) and [b](@link:other@v0.1.0).\n" +
+		"[anchor](@anchor:x) [bad](@link:not valid) [plain](https://example.com)\n" +
+		"```\n[skipped](@link:fenced@v1.0.0)\n```\n"
+	refs := CollectLinks(md, "root")
+	require.Len(t, refs, 2)
+	assert.Equal(t, "lib.helper@v1.2.0", refs[0].String())
+	assert.Equal(t, "root.other@v0.1.0", refs[1].String())
+}
+
+func TestCollectLinksNone(t *testing.T) {
+	assert.Empty(t, CollectLinks("no links here", "root"))
+}

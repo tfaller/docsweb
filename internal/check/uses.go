@@ -5,6 +5,7 @@ import (
 	"sort"
 
 	"github.com/tfaller/docsweb/internal/collect"
+	"github.com/tfaller/docsweb/internal/mdlink"
 	"github.com/tfaller/docsweb/internal/model"
 )
 
@@ -79,6 +80,31 @@ func ResolveUses(reg *collect.Registry) ([]UsageIssue, error) {
 	return issues, nil
 }
 
+// Dependencies lists everything t depends on for display in the "Uses" /
+// "Used by" lists: its explicit @uses references (source order) followed by
+// every other target it @links to from its Markdown (summary, doc,
+// changelog), first occurrence wins. A reference is deduplicated by its
+// exact ref (target + version); links to t itself (e.g. an in-page anchor
+// link) are not dependencies. Only @uses participates in outdated-version
+// checks (see ResolveUses).
+func Dependencies(t *model.Target) []model.TargetRef {
+	deps := append([]model.TargetRef(nil), t.Uses...)
+	seen := map[string]bool{}
+	for _, u := range deps {
+		seen[u.String()] = true
+	}
+	for _, p := range t.Pieces() {
+		for _, ref := range mdlink.CollectLinks(p, t.Scope) {
+			if ref.Key() == t.Key() || seen[ref.String()] {
+				continue
+			}
+			seen[ref.String()] = true
+			deps = append(deps, ref)
+		}
+	}
+	return deps
+}
+
 // UsedByRef records that a target depends on another via @uses. User is the
 // dependent target's own current ref; Use is the exact (possibly outdated)
 // ref it declared in its @uses.
@@ -97,7 +123,7 @@ type UsedByRef struct {
 func ComputeUsedBy(reg *collect.Registry) map[string][]UsedByRef {
 	usedBy := make(map[string][]UsedByRef)
 	for _, t := range reg.Targets() {
-		for _, use := range t.Uses {
+		for _, use := range Dependencies(t) {
 			usedBy[use.Key()] = append(usedBy[use.Key()], UsedByRef{User: t.Ref(), Use: use})
 		}
 	}

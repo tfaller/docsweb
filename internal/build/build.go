@@ -325,7 +325,7 @@ func Run(opts Options) (*Result, error) {
 		rt := RenderedTarget{
 			Target:   t,
 			UsedBy:   chk.UsedBy[t.Key()],
-			Uses:     resolveUses(t.Uses, versionsByKey, targetURL),
+			Uses:     resolveUses(check.Dependencies(t), versionsByKey, targetURL),
 			Versions: versionLinks(versions),
 		}
 		rt.CommitHash, rt.CommitTime = commitMeta(versions[0].commit)
@@ -502,7 +502,7 @@ func commitMeta(c *vcs.Commit) (hash string, when time.Time) {
 // v.commit is also always nil (history.Walk never ran against it) and
 // Author is simply left empty.
 func renderHistoricVersion(v versionEntry, versionsByKey map[string][]versionEntry) HistoricVersion {
-	hv := HistoricVersion{Target: v.target, Uses: resolveUses(v.target.Uses, versionsByKey, v.url)}
+	hv := HistoricVersion{Target: v.target, Uses: resolveUses(check.Dependencies(v.target), versionsByKey, v.url)}
 	hv.CommitHash, hv.CommitTime = commitMeta(v.commit)
 	if v.repo != nil && v.commit != nil {
 		hv.Author = blameAuthorAt(v.repo, v.commit, v.path, v.target)

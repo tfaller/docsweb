@@ -157,6 +157,30 @@ func CollectAnchors(markdown string) ([]string, error) {
 	return names, nil
 }
 
+// CollectLinks scans markdown for [label](@link:scope.target@vX.Y.Z#anchor)
+// references and returns the referenced target refs (version included, the
+// #anchor dropped), in source order, repeats included. Links inside fenced
+// code blocks are skipped, and an unparseable reference is ignored (it is
+// Preprocess's job to report it). Used to list @link references as
+// dependencies alongside @uses.
+func CollectLinks(markdown, defaultScope string) []model.TargetRef {
+	var refs []model.TargetRef
+	_, _ = forEachNonFencedLine(markdown, func(line string) (string, error) {
+		for _, m := range linkRe.FindAllStringSubmatch(line, -1) {
+			refStr, ok := strings.CutPrefix(m[2], "@link:")
+			if !ok {
+				continue
+			}
+			refPart, _, _ := strings.Cut(refStr, "#")
+			if ref, err := model.ParseTargetRef(refPart, defaultScope); err == nil {
+				refs = append(refs, ref)
+			}
+		}
+		return line, nil
+	})
+	return refs
+}
+
 // Preprocess rewrites every @anchor:/@link: markdown link destination in
 // markdown into output goldmark can render directly:
 //

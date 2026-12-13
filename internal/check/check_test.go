@@ -19,10 +19,11 @@ func TestRunPopulatesResultWithoutRendering(t *testing.T) {
 	require.Len(t, result.Registry.Targets(), 2)
 	assert.Contains(t, result.Anchors["linksgood.helper"], "usage")
 
-	// "widget" @uses nothing, so no outdated-use issues; UsedBy has no
-	// entry either since nothing declares a @uses at all in this fixture.
+	// "widget" @uses nothing, so no outdated-use issues; but it @links to
+	// helper, which counts as a dependency in UsedBy.
 	assert.Empty(t, result.Issues)
-	assert.Empty(t, result.UsedBy)
+	require.Len(t, result.UsedBy["linksgood.helper"], 1)
+	assert.Equal(t, "linksgood.widget", result.UsedBy["linksgood.helper"][0].User.Key())
 }
 
 func TestRunErrorsAreNamespacedByCheck(t *testing.T) {

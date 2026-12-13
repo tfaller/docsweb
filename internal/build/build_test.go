@@ -41,9 +41,15 @@ func TestRunFullIntegration(t *testing.T) {
 
 	// "integration.app" @uses "lib.helper" -> the reverse edge shows up on
 	// helper's UsedBy, and app itself has no dependants.
-	require.Len(t, helper.UsedBy, 1)
+	// It also @links helper@v1.2.0 in its doc, which counts as a dependency
+	// too (listed after the explicit @uses).
+	require.Len(t, helper.UsedBy, 2)
 	assert.Equal(t, "integration.app", helper.UsedBy[0].User.Key())
 	assert.Equal(t, model.Version{Major: 1, Minor: 0, Patch: 0}, helper.UsedBy[0].Use.Version)
+	assert.Equal(t, "integration.app", helper.UsedBy[1].User.Key())
+	assert.Equal(t, model.Version{Major: 1, Minor: 2, Patch: 0}, helper.UsedBy[1].Use.Version)
+	require.Len(t, app.Uses, 2)
+	assert.Equal(t, "lib.helper@v1.2.0", app.Uses[1].Label)
 	assert.Empty(t, app.UsedBy)
 
 	require.Len(t, result.Issues, 1)
@@ -167,7 +173,7 @@ func TestRunFullIntegrationWithRemoteScope(t *testing.T) {
 	// the root scope's own directory was never committed to any repo here.
 	assert.Equal(t, "Bob <bob@example.com>", helper.Author)
 
-	require.Len(t, helper.UsedBy, 1)
+	require.Len(t, helper.UsedBy, 2) // @uses + @link
 	assert.Equal(t, "integration.app", helper.UsedBy[0].User.Key())
 
 	require.Len(t, result.Issues, 1)
